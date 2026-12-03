@@ -55,6 +55,23 @@ jobs:
           CC_x86_64_unknown_linux_musl: musl-gcc
         run: cargo build --locked --target x86_64-unknown-linux-musl
 
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Build and smoke-test Python wheel
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+        run: |
+          uvx --from "maturin==1.16.0" maturin build \
+            --release \
+            --locked \
+            --target x86_64-unknown-linux-musl \
+            --compatibility manylinux2014 \
+            --compatibility musllinux_1_2 \
+            --out "$RUNNER_TEMP/wheels"
+          uv venv "$RUNNER_TEMP/wheel-venv"
+          uv pip install --python "$RUNNER_TEMP/wheel-venv/bin/python" "$RUNNER_TEMP"/wheels/*.whl
+          "$RUNNER_TEMP/wheel-venv/bin/deslop-please" --version
+
       - name: Test
         run: cargo test --release --locked
 
